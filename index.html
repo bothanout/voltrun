@@ -188,7 +188,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x141026, 0.0088);
+scene.fog = new THREE.FogExp2(0x1d1030, 0.0088);
 
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 900);
 const camTarget = new THREE.Vector3(0, 1.4, -10);
@@ -205,7 +205,7 @@ const skyMat = new THREE.ShaderMaterial({
   uniforms: {
     top: { value: new THREE.Color(0x05060f) },
     mid: { value: new THREE.Color(0x131a3d) },
-    bot: { value: new THREE.Color(0x24102e) }
+    bot: { value: new THREE.Color(0x1d1030) }
   },
   vertexShader: `
     varying vec3 vP;
@@ -264,7 +264,7 @@ scene.add(new THREE.HemisphereLight(0x7d9cff, 0x0a0d18, 0.55));
 const key = new THREE.DirectionalLight(0xfff1de, 2.7);
 key.position.set(9, 17, 7);
 key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
+key.shadow.mapSize.set(isMobile ? 768 : 1024, isMobile ? 768 : 1024);
 key.shadow.camera.near = 1;
 key.shadow.camera.far = 70;
 key.shadow.camera.left = -16;
@@ -437,7 +437,7 @@ scene.add(player);
 
 const body = new THREE.Mesh(
   new THREE.IcosahedronGeometry(0.5, 3),
-  new THREE.MeshStandardMaterial({ color: 0xc9d8f2, metalness: 0.86, roughness: 0.27, envMapIntensity: 1.7 })
+  new THREE.MeshStandardMaterial({ color: 0xa8bcdd, metalness: 0.72, roughness: 0.34, envMapIntensity: 1.25 })
 );
 body.castShadow = true;
 body.receiveShadow = true;
@@ -587,10 +587,10 @@ function placeObstacle(type, x, z) {
 }
 
 /* ------------------------------------------------------------------ shards */
-const shardGeo = new THREE.OctahedronGeometry(0.3, 0);
+const shardGeo = new THREE.OctahedronGeometry(0.24, 0);
 const shards = [];
 for (let i = 0; i < 30; i++) {
-  const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.75, 2.05), toneMapped: false }));
+  const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.45, 1.75), toneMapped: false }));
   m.visible = false;
   scene.add(m);
   shards.push({ m, z: 0, x: 0, y: 1.15, active: false });
@@ -732,6 +732,7 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.52, 1.05);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+bloom.setSize(Math.round(innerWidth * 0.55), Math.round(innerHeight * 0.55));
 
 /* ------------------------------------------------------------------ game state */
 const G = {
@@ -1150,7 +1151,7 @@ function onResize() {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
-  bloom.resolution.set(innerWidth, innerHeight);
+  bloom.setSize(Math.round(innerWidth * 0.55), Math.round(innerHeight * 0.55));
 }
 addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
