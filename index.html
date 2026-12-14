@@ -1123,25 +1123,45 @@ function tick(dt) {
 
 /* ------------------------------------------------------------------ loop */
 let last = performance.now();
-let fpsAcc = 0, fpsFrames = 0, downscaled = false, fpsNow = 60;
+let fpsAcc = 0, fpsFrames = 0, fpsNow = 60;
+
+// quality ladder: a weak GPU steps down instead of dropping frames
+const QUALITY = {
+  level: 0,
+  apply(l) {
+    this.level = l;
+    if (l === 1) {
+      renderer.setPixelRatio(1);
+    } else if (l === 2) {
+      composer.removePass(bloom);
+      key.shadow.mapSize.set(512, 512);
+      if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+    } else if (l === 3) {
+      renderer.shadowMap.enabled = false;
+      scene.traverse((o) => {
+        if (!o.material) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) m.needsUpdate = true;
+      });
+    }
+    composer.setSize(innerWidth, innerHeight);
+    bloom.setSize(Math.round(innerWidth * 0.55), Math.round(innerHeight * 0.55));
+  }
+};
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+  const raw = (now - last) / 1000;
   last = now;
+  const dt = Math.min(0.05, Math.max(0.0005, raw));
   if (document.hidden) return;
   tick(dt);
   composer.render();
 
-  fpsAcc += dt; fpsFrames++;
-  if (fpsFrames >= 90) {
-    const fps = fpsFrames / fpsAcc;
-    fpsNow = fps;
-    if (!downscaled && fps < 42 && renderer.getPixelRatio() > 1.05) {
-      downscaled = true;
-      renderer.setPixelRatio(1);
-      composer.setSize(innerWidth, innerHeight);
-    }
+  fpsAcc += Math.min(0.5, raw); fpsFrames++;
+  if (fpsFrames >= 40) {
+    fpsNow = fpsFrames / fpsAcc;
+    if (fpsNow < 46 && QUALITY.level < 3) QUALITY.apply(QUALITY.level + 1);
     fpsAcc = 0; fpsFrames = 0;
   }
 }
@@ -1166,6 +1186,7 @@ window.VOLTRUN = {
   get lane() { return G.lane; },
   get best() { return G.best; },
   get fps() { return Math.round(fpsNow); },
+  get quality() { return QUALITY.level; },
   get activeObstacles() { return obstacles.filter((o) => o.active).length; },
   get nearest() { const a = obstacles.filter((o) => o.active); return a.length ? Math.round(Math.max.apply(null, a.map((o) => o.z))) : null; },
   start: startRun
